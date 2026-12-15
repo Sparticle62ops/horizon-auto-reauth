@@ -51,8 +51,18 @@ impl mod_api::Hooks for Mod {
                     .expect("the default config parses")
             });
         runtime::set_active_config(config);
-        let auto = host.setting_bool("auto").unwrap_or(true);
-        let debug = host.setting_bool("debug").unwrap_or(false);
+        // The pinned SDK marks `setting_bool` WorldOnly and `client_setup` runs in
+        // the Setup phase, where only the bare `setting` operation is allowed, so
+        // the toggles are read through `Host::setting` (a toggle's stored value is
+        // its bool's string form) and default when unreadable.
+        let auto = host
+            .setting("auto_reauth", "auto")
+            .and_then(|v| v.parse::<bool>().ok())
+            .unwrap_or(true);
+        let debug = host
+            .setting("auto_reauth", "debug")
+            .and_then(|v| v.parse::<bool>().ok())
+            .unwrap_or(false);
         runtime::set_flag_active("auto", auto);
         runtime::set_flag_active("debug", debug);
     }
